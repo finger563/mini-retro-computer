@@ -41,7 +41,10 @@ jobs:
         esp_idf_version: ${{ env.IDF_VERSION }}
         target: ${{ env.IDF_TARGET }}
         path: '.'
-        command: ${{ matrix.build.command }}
+        command: |
+          set -e
+          ${{ matrix.build.command }}
+          idf.py size --format json2 --output-file build/idf_size.json
 
     - name: Upload Build Outputs
       uses: actions/upload-artifact@v4
@@ -74,8 +77,11 @@ jobs:
       # informational, not a gate: the base it compares against may not build
       # with this workflow's ESP-IDF (e.g. right after an ESP-IDF upgrade)
       continue-on-error: true
-      # only run this on the byte90 build and if the release is published
-      if: ${{ github.event.release && github.event.action == 'published' && matrix.build.name == 'byte90' }}
+      # only on the byte90 build, the one pull requests report: on every push to
+      # main and every release, record this commit's sizes, which pull requests
+      # (and the next release) use as their base instead of building it; on a
+      # release, also add the size delta to the release notes
+      if: ${{ matrix.build.name == 'byte90' }}
       uses: esp-cpp/esp-idf-size-delta@v1
       with:
         app_name: "Mini Retro Computer"
@@ -85,6 +91,9 @@ jobs:
         idf_component_manager: ${{ env.IDF_COMPONENT_MANAGER }}
         flash_total_override: ${{ env.FLASH_TOTAL_OVERRIDE }}
         post_comment: 'false'
+        head_size_json: build/idf_size.json
+        build_command: ${{ matrix.build.command }}
+        record: true
 
   package:
     name: Package the binaries into an executables for Windows, MacOS, and Linux (Ubuntu)
