@@ -6,6 +6,12 @@ unusedStructMember
 functionStatic
 cstyleCast
 
+// jpeg on_data_decode() must match JPEGDEC's callback typedef, so its pDraw
+// parameter cannot be made const.
+constParameterCallback:components/jpeg/include/jpeg.hpp
+
 // Specific suppressions of the form:
 //   [error id]:[filename]:[line]
 *:components/espp/*
+// a font made by lv_font_conv, which needs LVGL's macros to be read
+*:components/gui/src/UNSCII_8_JP.c
